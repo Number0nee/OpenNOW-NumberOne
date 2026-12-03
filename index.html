@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>3B Daire Turu – Burdur Gölhisar</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a1428; }
+  body { font-family: 'Segoe UI', Tahoma, system-ui, sans-serif; color: #1f2937; }
+  #app { position: fixed; inset: 0; }
+  canvas { display: block; touch-action: none; }
+
+  #ui {
+    position: fixed; top: 12px; left: 12px; width: 350px;
+    background: rgba(255,255,255,0.97);
+    padding: 15px 16px; border-radius: 14px;
+    box-shadow: 0 10px 34px rgba(0,0,0,0.28);
+    z-index: 100; max-height: calc(100vh - 24px); overflow-y: auto;
+  }
+  #ui::-webkit-scrollbar { width: 6px; }
+  #ui::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+
+  h1 { margin: 0 0 12px; font-size: 17px; color: #1e3a5f; letter-spacing: 0.2px; }
+  .section { margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid #e5e7eb; }
+  .section:last-child { border-bottom: none; padding-bottom: 0; margin-bottom: 0; }
+  .lbl {
+    display: block; font-weight: 700; font-size: 11px; color: #64748b;
+    margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.6px;
+  }
+  .val { font-size: 13px; margin: 3px 0; line-height: 1.45; }
+  .green { color: #15803d; font-weight: 700; }
+  .red { color: #b91c1c; font-weight: 700; }
+  .amber { color: #b45309; font-weight: 700; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 4px; }
+  th, td { border: 1px solid #e2e8f0; padding: 5px 6px; text-align: left; }
+  th { background: #f1f5f9; color: #475569; font-weight: 600; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #cbd5e1; margin-right: 5px; vertical-align: middle; }
+  .dot.on { background: #f59e0b; box-shadow: 0 0 6px #f59e0b; }
+
+  .row { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+  input[type=range] { flex: 1; min-width: 140px; accent-color: #2563eb; height: 22px; }
+  button {
+    padding: 8px 13px; border: none; border-radius: 8px;
+    background: #2563eb; color: #fff; font-weight: 700; cursor: pointer;
+    font-size: 13px; transition: background 0.15s, transform 0.05s; white-space: nowrap;
+  }
+  button:hover { background: #1d4ed8; }
+  button:active { transform: scale(0.97); }
+  button.ghost { background: #e2e8f0; color: #1e293b; }
+  button.ghost:hover { background: #cbd5e1; }
+  button.toggled { background: #15803d; }
+
+  .note { font-size: 11px; color: #94a3b8; line-height: 1.55; margin-top: 8px; }
+  kbd { background: #e2e8f0; padding: 1px 5px; border-radius: 4px; font-size: 11px; font-family: inherit; color: #334155; }
+
+  #compass {
+    position: fixed; bottom: 16px; right: 16px; width: 96px; height: 96px; z-index: 100; pointer-events: none;
+  }
+  #compassDial {
+    position: relative; width: 96px; height: 96px; border-radius: 50%;
+    background: rgba(255,255,255,0.92);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+    border: 2px solid rgba(148,163,184,0.5);
+  }
+  #compassDial .c { position: absolute; font-size: 11px; font-weight: 800; color: #475569; }
+  #compassDial .c.n { top: 3px; left: 50%; transform: translateX(-50%); color: #b91c1c; }
+  #compassDial .c.e { right: 6px; top: 50%; transform: translateY(-50%); }
+  #compassDial .c.s { bottom: 3px; left: 50%; transform: translateX(-50%); }
+  #compassDial .c.w { left: 6px; top: 50%; transform: translateY(-50%); }
+  #compassArrow {
+    position: absolute; top: 50%; left: 50%; width: 0; height: 0;
+    border-left: 7px solid transparent; border-right: 7px solid transparent;
+    border-bottom: 26px solid #2563eb;
+    transform-origin: 50% 100%;
+    transform: translate(-50%, -100%) rotate(0deg);
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,0.3));
+  }
+
+  #hint {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    background: rgba(15,23,42,0.82); color: #e2e8f0; font-size: 12px;
+    padding: 7px 14px; border-radius: 20px; z-index: 100; pointer-events: none;
+    transition: opacity 0.4s; white-space: nowrap;
+  }
+
+  @media (max-width: 640px) {
+    #ui { width: calc(100vw - 24px); max-height: 46vh; font-size: 13px; padding: 12px 13px; }
+    h1 { font-size: 15px; }
+    #compass { width: 78px; height: 78px; }
+    #compassDial { width: 78px; height: 78px; }
+    #compassDial .c { font-size: 10px; }
+    #compassArrow { border-bottom-width: 20px; }
+    #hint { font-size: 11px; padding: 6px 11px; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<div id="ui">
+  <h1>3B Daire Turu · Gölhisar, Burdur</h1>
+
+  <div class="section">
+    <span class="lbl">Konum &amp; Tarih</span>
+    <div class="val">Gölhisar, Burdur · 37.10°N 29.52°E · UTC+3</div>
+    <div class="val">3 Aralık · Kış gündönümü dönemi</div>
+  </div>
+
+  <div class="section">
+    <span class="lbl">Kuzey Duvarı – 2.40 m Sofa Testi</span>
+    <div class="val">Kullanılabilir duvar: <span class="green">2.69 m</span> <span style="color:#94a3b8">(balkon kapısı hariç)</span></div>
+    <div class="val">Sofa genişliği: 2.40 m → <span class="green">Sığar ✓</span> <span style="color:#94a3b8">(0.29 m pay)</span></div>
+  </div>
+
+  <div class="section">
+    <span class="lbl">Saat</span>
+    <div class="row">
+      <button id="playBtn">▶ Oynat</button>
+      <span id="timeDisplay" class="val" style="font-weight:800;font-size:15px;color:#1e3a5f;min-width:58px">10:00</span>
+    </div>
+    <input type="range" id="timeSlider" min="0" max="1439" value="600" step="1">
+    <div id="sunInfo" class="val" style="min-height:20px"></div>
+  </div>
+
+  <div class="section">
+    <span class="lbl">Günlük Doğrudan Güneş Süresi</span>
+    <table id="sunTable"></table>
+  </div>
+
+  <div class="section">
+    <span class="lbl">Görünüm</span>
+    <div class="row">
+      <button id="viewBtn">İçeri Gir</button>
+      <button id="ceilingBtn" class="ghost">Tavan</button>
+    </div>
+    <div class="note">
+      <kbd>Sürükle</kbd> döndür · <kbd>Tekerlek</kbd> yakınlaş · <kbd>Sağ tık</kbd> kaydır<br>
+      <kbd>WASD</kbd> yürü (içeride) · <kbd>O</kbd> yürüme modu · <kbd>Shift</kbd> hızlı
+    </div>
+  </div>
+</div>
+
+<div id="compass">
+  <div id="compassDial">
+    <span class="c n">N</span>
+    <span class="c e">E</span>
+    <span class="c s">S</span>
+    <span class="c w">W</span>
+    <div id="compassArrow"></div>
+  </div>
+</div>
+
+<div id="hint">Sürükleyerek döndürün · Tekerlekle yakınlaşın</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
+
+/* ============================================================
+   SABİTLER
+   ============================================================ */
+const WALL_H = 2.80;     // iç duvar yüksekliği
+const WALL_T = 0.15;     // duvar kalınlığı
+const LOCATION = { name: 'Gölhisar, Burdur', lat: 37.10, lon: 29.52, tz: 3 };
+const DECLINATION = -22.3;   // 3 Aralık için güneş sapma açısı (derece)
+const EOT_HOURS = 10 / 60;   // zaman denklemi (3 Aralık ≈ +10 dk)
+
+/* ============================================================
+   SAHNE
+   ============================================================ */
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87b7e0);
+scene.fog = new THREE.Fog(0xcfe0ee, 20, 55);
+
+const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.05, 300);
+camera.position.set(8.5, 9.5, 14);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.getElementById('app').appendChild(renderer.domElement);
+
+/* ============================================================
+   MALZEMELER (paylaşılan)
+   ============================================================ */
+const wallMat   = new THREE.MeshStandardMaterial({ color: 0xf5f0e8, roughness: 0.92 });
+const woodMat   = new THREE.MeshStandardMaterial({ color: 0xc8976a, roughness: 0.7 });
+const darkWood  = new THREE.MeshStandardMaterial({ color: 0x8d6e63, roughness: 0.72 });
+const tileMat   = new THREE.MeshStandardMaterial({ color: 0xe8e6e1, roughness: 0.32 });
+const stoneMat  = new THREE.MeshStandardMaterial({ color: 0xcfc9bf, roughness: 0.85 });
+const metalMat  = new THREE.MeshStandardMaterial({ color: 0x9aa4ad, roughness: 0.35, metalness: 0.85 });
+const fabricMat = new THREE.MeshStandardMaterial({ color: 0x6b8cae, roughness: 0.95 });
+const whiteMat  = new THREE.MeshStandardMaterial({ color: 0xfafafa, roughness: 0.5 });
+const darkMat   = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.4 });
+const leafMat   = new THREE.MeshStandardMaterial({ color: 0x3f8f4f, roughness: 0.9 });
+const potMat    = new THREE.MeshStandardMaterial({ color: 0xb5651d, roughness: 0.8 });
+const glassMat  = new THREE.MeshStandardMaterial({
+  color: 0xa8d8ff, metalness: 0.1, roughness: 0.08,
+  transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false
+});
+const ghostMat  = new THREE.MeshStandardMaterial({
+  color: 0x22c55e, transparent: true, opacity: 0.32,
+  emissive: 0x15803d, emissiveIntensity: 0.45, depthWrite: false
+});
+const groundMat = new THREE.MeshStandardMaterial({ color: 0xb9c4c9, roughness: 1 });
+
+/* ============================================================
+   IŞIKLAR
+   ============================================================ */
+const hemi = new THREE.HemisphereLight(0xbfd8ff, 0xd8c9a8, 0.55);
+scene.add(hemi);
+
+const ambient = new THREE.AmbientLight(0xffffff, 0.22);
+scene.add(ambient);
+
+const sunLight = new THREE.DirectionalLight(0xfff2d0, 2.6);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(2048, 2048);
+sunLight.shadow.camera.left = -12;
+sunLight.shadow.camera.right = 12;
+sunLight.shadow.camera.top = 12;
+sunLight.shadow.camera.bottom = -12;
+sunLight.shadow.camera.near = 0.5;
+sunLight.shadow.camera.far = 60;
+sunLight.shadow.bias = -0.0004;
+sunLight.shadow.normalBias = 0.02;
+sunLight.target.position.set(0, 0, 2);
+scene.add(sunLight);
+scene.add(sunLight.target);
+
+const interiorLight = new THREE.PointLight(0xffe0b0, 0.35, 14, 1.6);
+interiorLight.position.set(0.5, 2.5, 2.0);
+scene.add(interiorLight);
+
+/* ============================================================
+   YARDIMCI FONKSİYONLAR
+   ============================================================ */
+function box(w, h, d, mat, x, y, z, rotY = 0, cast = true, recv = true) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z);
+  m.rotation.y = rotY;
+  m.castShadow = cast;
+  m.receiveShadow = recv;
+  scene.add(m);
+  return m;
+}
+
+function addFloor(x0, x1, z0, z1, mat) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 0.06, z1 - z0), mat);
+  m.position.set((x0 + x1) / 2, -0.03, (z0 + z1) / 2);
+  m.receiveShadow = true;
+  scene.add(m);
+  return m;
+}
+
+const ceilings = [];
+function addCeiling(x0, x1, z0, z1, mat) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 0.1, z1 - z0), mat);
+  m.position.set((x0 + x1) / 2, WALL_H + 0.05, (z0 + z1) / 2);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  m.visible = false;
+  scene.add(m);
+  ceilings.push(m);
+  return m;
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function makeLabel(text, sub) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512; canvas.height = 168;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = 'rgba(255,255,255,0.94)';
+  roundRect(ctx, 10, 10, 492, 148, 26); ctx.fill();
+  ctx.strokeStyle = 'rgba(100,116,139,0.55)'; ctx.lineWidth = 4;
+  roundRect(ctx, 10, 10, 492, 148, 26); ctx.stroke();
+  ctx.fillStyle = '#1e3a5f'; ctx.font = 'bold 54px Segoe UI, Arial';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, 256, 64);
+  ctx.fillStyle = '#64748b'; ctx.font = '34px Segoe UI, Arial';
+  ctx.fillText(sub, 256, 122);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false });
+  const sp = new THREE.Sprite(mat);
+  sp.scale.set(2.3, 0.755, 1);
+  sp.renderOrder = 999;
+  return sp;
+}
+
+function makeGlowTexture(inner, outer) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128; canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, inner);
+  g.addColorStop(0.35, outer);
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(canvas);
+}
+
+/* ============================================================
+   DUVAR OLUŞTURUCU (açıklıklı)
+   axis 'x' → duvar X ekseni boyunca, sabit z
+   axis 'z' → duvar Z ekseni boyunca, sabit x
+   openings: { a, b, y0, y1, type }  type: window|door|balcony_door|doorway
+   ============================================================ */
+function buildWall(axis, a0, a1, fixed, openings = [], opts = {}) {
+  const height = opts.height ?? WALL_H;
+  const thick  = opts.thick  ?? WALL_T;
+  const mat    = opts.mat    ?? wallMat;
+  const ops = openings.slice().sort((p, q) => p.a - q.a);
+
+  const segs = [];
+  let cur = a0;
+  for (const op of ops) {
+    const oa = Math.max(a0, op.a);
+    const ob = Math.min(a1, op.b);
+    if (ob <= oa + 1e-4) continue;
+    if (oa > cur + 1e-4) segs.push({ a: cur, b: oa, y0: 0, y1: height });
+    if (op.y0 > 1e-4) segs.push({ a: oa, b: ob, y0: 0, y1: op.y0 });
+    if (op.y1 < height - 1e-4) segs.push({ a: oa, b: ob, y0: op.y1, y1: height });
+    cur = ob;
+  }
+  if (cur < a1 - 1e-4) segs.push({ a: cur, b: a1, y0: 0, y1: height });
+
+  for (const s of segs) {
+    const len = s.b - s.a;
+    const h = s.y1 - s.y0;
+    if (len < 1e-4 || h < 1e-4) continue;
+    let geom, px, pz;
+    if (axis === 'x') { geom = new THREE.BoxGeometry(len, h, thick); px = (s.a + s.b) / 2; pz = fixed; }
+    else              { geom = new THREE.BoxGeometry(thick, h, len); px = fixed; pz = (s.a + s.b) / 2; }
+    const m = new THREE.Mesh(geom, mat);
+    m.position.set(px, (s.y0 + s.y1) / 2, pz);
+    m.castShadow = true; m.receiveShadow = true;
+    scene.add(m);
+  }
+
+  for (const op of ops) {
+    const oa = Math.max(a0, op.a), ob = Math.min(a1, op.b);
+    if (ob <= oa + 1e-4) continue;
+    const len = ob - oa, h = op.y1 - op.y0;
+    const cy = (op.y0 + op.y1) / 2;
+    if (op.type === 'window' || op.type === 'balcony_door') {
+      let geom, px, pz;
+      if (axis === 'x') { geom = new THREE.BoxGeometry(len, h, 0.03); px = (oa + ob) / 2; pz = fixed; }
+      else              { geom = new THREE.BoxGeometry(0.03, h, len); px = fixed; pz = (oa + ob) / 2; }
+      const g = new THREE.Mesh(geom, glassMat);
+      g.position.set(px, cy, pz);
+      g.castShadow = false; g.receiveShadow = false;
+      g.renderOrder = 2;
+      scene.add(g);
+    } else if (op.type === 'door') {
+      // katı ahşap kapı (giriş)
+      let geom, px, pz;
+      if (axis === 'x') { geom = new THREE.BoxGeometry(len - 0.04, h - 0.03, 0.05); px = (oa + ob) / 2; pz = fixed; }
+      else              { geom = new THREE.BoxGeometry(0.05, h - 0.03, len - 0.04); px = fixed; pz = (oa + ob) / 2; }
+      const d = new THREE.Mesh(geom, darkWood);
+      d.position.set(px, cy, pz);
+      d.castShadow = true; d.receiveShadow = true;
+      scene.add(d);
+    }
+    // 'doorway' → panel yok (açık geçiş)
+  }
+}
+
+/* ============================================================
+   ZEMİN DIŞ CEPHE
+   ============================================================ */
+function addGround() {
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), groundMat);
+  g.rotation.x = -Math.PI / 2;
+  g.position.y = -0.07;
+  g.receiveShadow = true;
+  scene.add(g);
+}
+
+/* ============================================================
+   KAT PLANI
+   ODA    : x[-5.00, -1.25]  z[ 0.00, 3.00]
+   SALON  : x[ 0.00,  4.49]  z[ 0.00, 4.50]
+   BANYO  : x[-5.00, -3.00]  z[-2.10, 0.00]
+   MUTFAK : x[ 0.00,  2.50]  z[-2.60, 0.00]
+   BALKON : x[ 0.00,  2.00]  z[ 4.65, 6.70]
+   HALL-A : x[-3.00,  0.00]  z[-2.10, 0.00]
+   HALL-B : x[-1.10,  0.00]  z[ 0.00, 4.50]
+   ============================================================ */
+
+/* --- Zeminler --- */
+addFloor(-5.00, -1.25,  0.00, 3.00, woodMat);   // ODA
+addFloor( 0.00,  4.49,  0.00, 4.50, woodMat);   // SALON
+addFloor(-5.00, -3.00, -2.10, 0.00, tileMat);   // BANYO
+addFloor( 0.00,  2.50, -2.60, 0.00, tileMat);   // MUTFAK
+addFloor( 0.00,  2.00,  4.65, 6.70, stoneMat);  // BALKON
+addFloor(-3.00,  0.00, -2.10, 0.00, tileMat);   // HALL-A
+addFloor(-1.10,  0.00,  0.00, 4.50, woodMat);   // HALL-B
+
+/* --- Tavanlar (varsayılan gizli) --- */
+addCeiling(-5.00, -1.25,  0.00, 3.00, whiteMat);
+addCeiling( 0.00,  4.49,  0.00, 4.50, whiteMat);
+addCeiling(-5.00, -3.00, -2.10, 0.00, whiteMat);
+addCeiling( 0.00,  2.50, -2.60, 0.00, whiteMat);
+addCeiling(-3.00,  0.00, -2.10, 0.00, whiteMat);
+addCeiling(-1.10,  0.00,  0.00, 4.50, whiteMat);
+
+/* ============================================================
+   DUVARLAR
+   ============================================================ */
+
+/* ---- GÜNEY CEPHE (dış) ---- */
+// BANYO güney – pencere
+buildWall('x', -5.00, -3.00, -2.10, [
+  { a: -4.60, b: -3.40, y0: 0.90, y1: 2.30, type: 'window' }
+]);
+// HALL-A güney – giriş kapısı
+buildWall('x', -3.00, 0.00, -2.10, [
+  { a: -1.90, b: -0.90, y0: 0.00, y1: 2.10, type: 'door' }
+]);
+// MUTFAK güney – pencere
+buildWall('x', 0.00, 2.50, -2.60, [
+  { a: 0.30, b: 1.90, y0: 0.90, y1: 2.30, type: 'window' }
+]);
+// MUTFAK batı (güney kısmı, dış)
+buildWall('z', -2.60, -2.10, 0.00, []);
+// SALON güney – kapı (mutfağa) + pencere
+buildWall('x', 0.00, 4.49, 0.00, [
+  { a: 0.30, b: 1.20, y0: 0.00, y1: 2.10, type: 'doorway' },
+  { a: 2.80, b: 4.20, y0: 0.90, y1: 2.30, type: 'window' }
+]);
+
+/* ---- DOĞU CEPHE (dış) ---- */
+buildWall('z', -2.60, 0.00, 2.50, []);            // MUTFAK doğu
+buildWall('z',  0.00, 4.50, 4.49, []);            // SALON doğu
+buildWall('z',  4.65, 6.70, 2.00, [               // BALKON doğu (parapet + cam)
+  { a: 4.75, b: 6.60, y0: 0.50, y1: 2.40, type: 'window' }
+], { height: 2.40, thick: 0.10 });
+
+/* ---- BATI CEPHE (dış) ---- */
+buildWall('z', -2.10, 0.00, -5.00, []);           // BANYO batı
+buildWall('z',  0.00, 3.00, -5.00, [             // ODA batı – pencere
+  { a: 1.00, b: 2.00, y0: 0.90, y1: 2.30, type: 'window' }
+]);
+buildWall('z',  3.00, 4.50, -1.10, []);           // HALL-B batı üst (dış)
+buildWall('z',  4.65, 6.70, 0.00, [              // BALKON batı (parapet + cam)
+  { a: 4.75, b: 6.60, y0: 0.50, y1: 2.40, type: 'window' }
+], { height: 2.40, thick: 0.10 });
+
+/* ---- KUZEY ---- */
+buildWall('x', -5.00, -1.25, 3.00, []);           // ODA kuzey
+buildWall('x',  0.00,  4.49, 4.50, [             // SALON kuzey – balkon kapısı
+  { a: 0.20, b: 1.80, y0: 0.00, y1: 2.20, type: 'balcony_door' }
+]);
+buildWall('x',  0.00,  2.00, 6.70, [             // BALKON kuzey (parapet + cam)
+  { a: 0.10, b: 1.90, y0: 0.50, y1: 2.40, type: 'window' }
+], { height: 2.40, thick: 0.10 });
+
+/* ---- İÇ DUVARLAR ---- */
+// ODA – HALL-B (kapı)
+buildWall('z', 0.00, 3.00, -1.175, [
+  { a: 1.00, b: 1.90, y0: 0.00, y1: 2.10, type: 'doorway' }
+]);
+// SALON – HALL-B (geniş geçiş)
+buildWall('z', 0.00, 4.50, 0.00, [
+  { a: 0.50, b: 1.40, y0: 0.00, y1: 2.20, type: 'doorway' }
+]);
+// BANYO – HALL-A (kapı)
+buildWall('z', -2.10, 0.00, -3.00, [
+  { a: -1.50, b: -0.60, y0: 0.00, y1: 2.10, type: 'doorway' }
+]);
+// MUTFAK – HALL-A (kapı)
+buildWall('z', -2.10, 0.00, 0.00, [
+  { a: -1.50, b: -0.60, y0: 0.00, y1: 2.10, type: 'doorway' }
+]);
+
+/* ============================================================
+   MOBİLYA
+   ============================================================ */
+
+/* ---- ODA ---- */
+// Yatak (1.60 × 2.00), kuzey duvarına dayalı
+box(1.60, 0.40, 2.00, woodMat,   -3.90, 0.20, 1.90);
+box(1.48, 0.22, 1.88, fabricMat, -3.90, 0.51, 1.90);
+box(1.40, 0.14, 0.42, whiteMat,  -3.90, 0.68, 1.15);   // yastık
+// Gardırop (batı duvarı)
+box(0.60, 2.00, 1.60, darkWood,  -4.70, 1.00, 0.90);
+// Komodin
+box(0.45, 0.50, 0.45, woodMat,   -2.95, 0.25, 1.05);
+box(0.10, 0.22, 0.10, metalMat,  -2.95, 0.61, 1.05);   // lamba ayağı
+
+/* ---- SALON ---- */
+// Ana koltuk (doğu duvarına dayalı, 2.20 × 0.85)
+box(0.85, 0.42, 2.20, fabricMat, 4.05, 0.21, 2.20);
+box(0.20, 0.66, 2.20, fabricMat, 4.40, 0.54, 2.20);
+box(0.85, 0.30, 0.18, fabricMat, 4.05, 0.57, 1.10);   // kol dayama
+box(0.85, 0.30, 0.18, fabricMat, 4.05, 0.57, 3.30);
+// Sehpa
+box(1.10, 0.38, 0.60, woodMat,   2.70, 0.19, 2.20);
+// TV ünitesi (güney duvarı)
+box(2.00, 0.45, 0.38, darkWood,  1.40, 0.225, 0.32);
+box(1.30, 0.75, 0.06, darkMat,   1.40, 0.95, 0.26);
+// Halı
+box(2.80, 0.02, 1.90, new THREE.MeshStandardMaterial({ color: 0xb08968, roughness: 1 }), 2.60, 0.01, 2.20, 0, false, true);
+// Bitki (köşe)
+box(0.30, 0.35, 0.30, potMat,    0.35, 0.175, 3.90);
+box(0.55, 0.55, 0.55, leafMat,   0.35, 0.62, 3.90);
+
+/* ---- BANYO ---- */
+box(0.40, 0.42, 0.60, whiteMat,  -4.55, 0.21, -1.55);  // klozet
+box(0.50, 0.82, 0.40, whiteMat,  -3.35, 0.41, -1.55);  // lavabo
+box(0.90, 0.06, 0.90, tileMat,   -4.45, 0.03, -0.55);  // duş teknesi
+box(0.05, 1.90, 0.05, metalMat,  -4.05, 0.95, -0.15);  // duş borusu
+
+/* ---- MUTFAK ---- */
+box(0.60, 0.88, 2.20, tileMat,   2.18, 0.44, -1.30);   // doğu tezgah
+box(1.90, 0.88, 0.60, tileMat,   1.00, 0.44, -2.28);   // güney tezgah
+box(0.65, 1.80, 0.65, metalMat,  0.40, 0.90, -2.20);   // buzdolabı
+box(0.35, 0.70, 2.00, woodMat,   2.30, 1.90, -1.30);   // üst dolap
+box(0.55, 0.02, 0.45, darkMat,   2.18, 0.90, -0.90);   // ocak
+box(0.45, 0.02, 0.40, metalMat,  1.00, 0.90, -2.28);   // eviye
+
+/* ---- BALKON ---- */
+box(0.60, 0.46, 0.60, woodMat,   1.00, 0.23, 5.55);    // masa
+box(0.46, 0.44, 0.46, fabricMat, 1.00, 0.22, 6.15);    // sandalye
+box(0.28, 0.30, 0.28, potMat,    0.30, 0.15, 6.40);    // saksı
+box(0.50, 0.50, 0.50, leafMat,   0.30, 0.55, 6.40);
+
+/* ---- HALL ---- */
+box(0.80, 1.00, 0.34, darkWood,  -2.45, 0.50, -0.28);  // ayakkabılık
+box(0.50, 0.05, 0.30, woodMat,   -0.55, 0.90, 2.20);   // konsol
+
+/* ============================================================
+   HAYALET SOFA (2.40 m testi)
+   ============================================================ */
+const ghostGroup = new THREE.Group();
+const gsSeat = new THREE.Mesh(new THREE.BoxGeometry(2.40, 0.42, 0.90), ghostMat);
+gsSeat.position.set(0, 0.21, 0);
+ghostGroup.add(gsSeat);
+const gsBack = new THREE.Mesh(new THREE.BoxGeometry(2.40, 0.52, 0.20), ghostMat);
+gsBack.position.set(0, 0.60, -0.35);
+ghostGroup.add(gsBack);
+const gsArm1 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.55, 0.90), ghostMat);
+gsArm1.position.set(-1.11, 0.38, 0);
+ghostGroup.add(gsArm1);
+const gsArm2 = gsArm1.clone();
+gsArm2.position.x = 1.11;
+ghostGroup.add(gsArm2);
+// Kuzey duvarı, balkon kapısı sonrası: x[1.80, 4.49] → sofa x[1.945, 4.345]
+ghostGroup.position.set(3.145, 0, 4.05);
+scene.add(ghostGroup);
+
+const ghostLabel = makeLabel('2.40 m', 'Kuzey duvarı – sığar ✓');
+ghostLabel.position.set(3.145, 1.45, 4.05);
+ghostLabel.scale.set(1.9, 0.62, 1);
+scene.add(ghostLabel);
+
+/* ============================================================
+   ODA ETİKETLERİ
+   ============================================================ */
+function addRoomLabel(text, sub, x, y, z, sx = 2.3) {
+  const sp = makeLabel(text, sub);
+  sp.position.set(x, y, z);
+  sp.scale.set(sx, sx * 0.328, 1);
+  scene.add(sp);
+  return sp;
+}
+addRoomLabel('ODA',     '11.25 m²', -3.10, 2.45, 1.50);
+addRoomLabel('SALON',   '20.20 m²',  2.20, 2.45, 2.20);
+addRoomLabel('BANYO',   '4.20 m²',  -4.00, 2.45, -1.00, 1.9);
+addRoomLabel('MUTFAK',  '6.50 m²',   1.20, 2.45, -1.30, 1.9);
+addRoomLabel('BALKON',  '4.10 m²',   1.00, 2.05, 5.60, 1.8);
+addRoomLabel('ANTRE',   '',         -1.50, 2.45, -1.00, 1.7);
+
+/* ============================================================
+   GÜNEŞ / AY GÖRSELİ
+   ============================================================ */
+const sunSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: makeGlowTexture('rgba(255,244,200,1)', 'rgba(255,196,70,0.55)'),
+  transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending
+}));
+sunSprite.scale.set(5, 5, 1);
+scene.add(sunSprite);
+
+const moonSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: makeGlowTexture('rgba(235,242,255,1)', 'rgba(150,180,255,0.4)'),
+  transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending
+}));
+moonSprite.scale.set(3, 3, 1);
+scene.add(moonSprite);
+
+/* ============================================================
+   GÜNEŞ KONUM HESABI
+   ============================================================ */
+function sunPosition(minutes) {
+  const t = minutes / 60;                              // saat (yerel)
+  const tzMeridian = LOCATION.tz * 15;                 // 45°
+  const solarTime = t - (tzMeridian - LOCATION.lon) / 15 + EOT_HOURS;
+  const HA = (solarTime - 12) * 15 * Math.PI / 180;    // saat açısı (rad)
+  const lat = LOCATION.lat * Math.PI / 180;
+  const dec = DECLINATION * Math.PI / 180;
+
+  const sinAlt = Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(HA);
+  const alt = Math.asin(THREE.MathUtils.clamp(sinAlt, -1, 1));
+  const cosAlt = Math.cos(alt);
+  const cosAz = (Math.sin(dec) - Math.sin(lat) * sinAlt) / (Math.cos(lat) * cosAlt);
+  let az = Math.acos(THREE.MathUtils.clamp(cosAz, -1, 1));
+  if (Math.sin(HA) > 0) az = 2 * Math.PI - az;         // öğleden sonra → batı
+
+  return { altDeg: alt * 180 / Math.PI, azDeg: az * 180 / Math.PI, alt, az };
+}
+
+const ROOMS_SUN = {
+  ODA:    { dir: 270, tol: 70, label: 'Batı' },
+  SALON:  { dir: 180, tol: 70, label: 'Güney' },
+  BANYO:  { dir: 180, tol: 70, label: 'Güney' },
+  MUTFAK: { dir: 180, tol: 70, label: 'Güney' },
+  BALKON: { dir: 0,   tol: 70, label: 'Kuzey' }
+};
+
+function sunHitsRoom(room, minutes) {
+  const cfg = ROOMS_SUN[room];
+  const s = sunPosition(minutes);
+  if (s.altDeg <= 0) return false;
+  let diff = Math.abs(s.azDeg - cfg.dir);
+  if (diff > 180) diff = 360 - diff;
+  return diff < cfg.tol;
+}
+
+function computeSunDurations() {
+  const out = {};
+  for (const room of Object.keys(ROOMS_SUN)) {
+    let mins = 0;
+    for (let m = 0; m < 1440; m += 5) {
+      if (sunHitsRoom(room, m)) mins += 5;
+    }
+    out[room] = mins;
+  }
+  return out;
+}
+
+/* ============================================================
+   GÜNEŞ GÜNCELLEME
+   ============================================================ */
+const _sunDir = new THREE.Vector3();
+function updateSun(minutes) {
+  const s = sunPosition(minutes);
+  const alt = s.altDeg;
+  const az = s.azDeg;
+  const altR = s.alt, azR = s.az;
+  const cosAlt = Math.cos(altR);
+
+  const dist = 22;
+  const sx = dist * cosAlt * Math.sin(azR);
+  const sy = dist * Math.sin(altR);
+  const sz = dist * cosAlt * Math.cos(azR);
+
+  sunLight.position.set(sx, sy, sz);
+  sunLight.target.position.set(0, 0, 2);
+
+  if (alt > 0) {
+    const dayF = Math.min(1, alt / 18);
+    sunLight.intensity = 0.4 + 2.4 * dayF;
+    // rengi: alçak → turuncu, yüksek → beyaz-sarı
+    const warm = 1 - Math.min(1, alt / 35);
+    sunLight.color.setRGB(1, 0.95 - 0.18 * warm, 0.82 - 0.35 * warm);
+    sunSprite.visible = true;
+    sunSprite.position.set(sx * 1.9, sy * 1.9 + 1, sz * 1.9);
+    const sc = 4 + 2 * (1 - dayF);
+    sunSprite.scale.set(sc, sc, 1);
+    moonSprite.visible = false;
+
+    const dayF2 = Math.min(1, alt / 22);
+    scene.background.setHSL(0.58, 0.45, 0.30 + 0.42 * dayF2);
+    scene.fog.color.copy(scene.background);
+    hemi.intensity = 0.25 + 0.55 * dayF2;
+    ambient.intensity = 0.16 + 0.14 * dayF2;
+    interiorLight.intensity = 0.15;
+    renderer.toneMappingExposure = 1.0 + 0.12 * dayF2;
+  } else {
+    sunLight.intensity = 0;
+    sunSprite.visible = false;
+    // ay – güneşin zıt yönünde
+    moonSprite.visible = true;
+    moonSprite.position.set(-sx * 1.6, Math.abs(sy) * 1.6 + 6, -sz * 1.6);
+    scene.background.setHex(0x0a1428);
+    scene.fog.color.setHex(0x0a1428);
+    hemi.intensity = 0.10;
+    ambient.intensity = 0.10;
+    interiorLight.intensity = 0.55;
+    renderer.toneMappingExposure = 1.15;
+  }
+
+  return s;
+}
+
+/* ============================================================
+   ARAYÜZ
+   ============================================================ */
+const timeSlider = document.getElementById('timeSlider');
+const timeDisplay = document.getElementById('timeDisplay');
+const sunInfo = document.getElementById('sunInfo');
+const playBtn = document.getElementById('playBtn');
+const viewBtn = document.getElementById('viewBtn');
+const ceilingBtn = document.getElementById('ceilingBtn');
+const sunTable = document.getElementById('sunTable');
+const compassDial = document.getElementById('compassDial');
+const hint = document.getElementById('hint');
+
+let currentTime = 600;   // 10:00
+let playing = false;
+let ceilingOn = false;
+
+function fmtTime(m) {
+  const h = Math.floor(m / 60), mm = Math.floor(m % 60);
+  return String(h).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+}
+
+function refreshTime() {
+  timeDisplay.textContent = fmtTime(currentTime);
+  const s = updateSun(currentTime);
+
+  if (s.altDeg <= 0) {
+    sunInfo.innerHTML = '🌙 <span style="color:#1e3a5f;font-weight:700">Gece</span> – güneş ufuk altında';
+  } else {
+    const lit = [];
+    for (const room of Object.keys(ROOMS_SUN)) {
+      if (sunHitsRoom(room, currentTime)) lit.push(room);
+    }
+    const litTxt = lit.length
+      ? '<span class="amber">' + lit.join(', ') + '</span> direkt güneş alıyor'
+      : 'direkt güneş yok';
+    sunInfo.innerHTML = '☀️ Yükseklik <b>' + s.altDeg.toFixed(0) + '°</b> · Azimut <b>' + s.azDeg.toFixed(0) + '°</b><br>' + litTxt;
+  }
+
+  // tablo vurgusu
+  const rows = sunTable.querySelectorAll('tr[data-room]');
+  rows.forEach(tr => {
+    const room = tr.getAttribute('data-room');
+    const on = s.altDeg > 0 && sunHitsRoom(room, currentTime);
+    const dot = tr.querySelector('.dot');
+    if (dot) dot.classList.toggle('on', on);
+  });
+}
+
+function buildSunTable() {
+  const durs = computeSunDurations();
+  let html = '<tr><th>Oda</th><th>Pencere</th><th style="text-align:right">Süre</th></tr>';
+  for (const room of Object.keys(ROOMS_SUN)) {
+    const cfg = ROOMS_SUN[room];
+    const mins = durs[room];
+    const h = Math.floor(mins / 60), m = mins % 60;
+    const sure = h + 's ' + (m > 0 ? m + 'dk' : '');
+    html += '<tr data-room="' + room + '">'
+      + '<td><span class="dot"></span>' + room + '</td>'
+      + '<td>' + cfg.label + '</td>'
+      + '<td class="num">' + sure + '</td></tr>';
+  }
+  sunTable.innerHTML = html;
+}
+
+timeSlider.addEventListener('input', e => {
+  currentTime = parseInt(e.target.value, 10);
+  refreshTime();
+});
+
+playBtn.addEventListener('click', () => {
+  playing = !playing;
+  playBtn.textContent = playing ? '⏸ Durdur' : '▶ Oynat';
+  playBtn.classList.toggle('toggled', playing);
+});
+
+ceilingBtn.addEventListener('click', () => {
+  ceilingOn = !ceilingOn;
+  ceilings.forEach(c => { c.visible = ceilingOn || walkMode; });
+  ceilingBtn.classList.toggle('toggled', ceilingOn);
+  ceilingBtn.textContent = ceilingOn ? 'Tavan ✓' : 'Tavan';
+});
+
+/* ============================================================
+   YÜRÜME MODU
+   ============================================================ */
+const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+const plc = new PointerLockControls(camera, renderer.domElement);
+let walkMode = false;
+
+const WALKABLE = [
+  { x0: -5.00, x1: -1.25, z0:  0.00, z1: 3.00 },  // ODA
+  { x0:  0.00, x1:  4.49, z0:  0.00, z1: 4.50 },  // SALON
+  { x0: -5.00, x1: -3.00, z0: -2.10, z1: 0.00 },  // BANYO
+  { x0:  0.00, x1:  2.50, z0: -2.60, z1: 0.00 },  // MUTFAK
+  { x0:  0.00, x1:  2.00, z0:  4.65, z1: 6.70 },  // BALKON
+  { x0: -3.00, x1:  0.00, z0: -2.10, z1: 0.00 },  // HALL-A
+  { x0: -1.10, x1:  0.00, z0:  0.00, z1: 4.50 },  // HALL-B
+  // kapı geçişleri
+  { x0: -2.70, x1: -1.60, z0: -0.30, z1: 0.30 },
+  { x0: -0.30, x1:  0.30, z0:  0.40, z1: 1.50 },
+  { x0: -3.30, x1: -2.70, z0: -1.60, z1: -0.50 },
+  { x0: -0.30, x1:  0.30, z0: -1.60, z1: -0.50 },
+  { x0:  0.10, x1:  1.90, z0:  4.30, z1: 4.80 }   // balkon kapısı
+];
+
+function isWalkable(x, z) {
+  for (const r of WALKABLE) {
+    if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) return true;
+  }
+  return false;
+}
+
+const keys = Object.create(null);
+addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'KeyO') toggleWalk();
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+
+function setOverview() {
+  walkMode = false;
+  controls.enabled = true;
+  camera.position.set(8.5, 9.5, 14);
+  controls.target.set(0, 1.2, 2.0);
+  ceilings.forEach(c => { c.visible = ceilingOn; });
+  viewBtn.textContent = 'İçeri Gir';
+  hint.style.opacity = '1';
+}
+
+function enterWalk() {
+  enterInside();
+  if (isTouch) {
+    walkMode = true;
+    controls.enabled = true;      // dokunmatikte orbit ile etrafa bak
+    ceilings.forEach(c => { c.visible = true; });
+  } else {
+    plc.lock();          // 'lock' olayı walkMode'u ayarlar
+  }
+  viewBtn.textContent = 'Dışarı Çık';
+}
+
+function leaveWalk() {
+  if (!isTouch && plc.isLocked) {
+    plc.unlock();        // 'unlock' olayı setOverview'u çağırır
+  } else {
+    setOverview();
+  }
+}
+
+plc.addEventListener('lock', () => {
+  walkMode = true;
+  controls.enabled = false;
+  ceilings.forEach(c => { c.visible = true; });
+  viewBtn.textContent = 'Dışarı Çık';
+  hint.style.opacity = '0';
+});
+plc.addEventListener('unlock', () => {
+  setOverview();
+});
+
+function enterInside() {
+  camera.position.set(2.00, 1.60, 1.40);
+  controls.target.set(1.00, 1.50, 4.50);
+  camera.lookAt(controls.target);
+}
+
+function toggleWalk() {
+  if (walkMode || plc.isLocked) leaveWalk();
+  else enterWalk();
+}
+
+viewBtn.addEventListener('click', () => {
+  if (walkMode || plc.isLocked) leaveWalk();
+  else enterWalk();
+});
+
+function updateWalk(dt) {
+  const speed = (keys['ShiftLeft'] || keys['ShiftRight'] ? 4.0 : 2.4) * dt;
+  const oldX = camera.position.x, oldZ = camera.position.z;
+  if (keys['KeyW'] || keys['ArrowUp'])    plc.moveForward(speed);
+  if (keys['KeyS'] || keys['ArrowDown'])  plc.moveForward(-speed);
+  if (keys['KeyD'] || keys['ArrowRight']) plc.moveRight(speed);
+  if (keys['KeyA'] || keys['ArrowLeft'])  plc.moveRight(-speed);
+  if (!isWalkable(camera.position.x, camera.position.z)) {
+    camera.position.x = oldX;
+    camera.position.z = oldZ;
+  }
+  camera.position.y = 1.60;
+}
+
+/* ============================================================
+   PUSULA
+   ============================================================ */
+const _fwd = new THREE.Vector3();
+function updateCompass() {
+  camera.getWorldDirection(_fwd);
+  const heading = Math.atan2(_fwd.x, _fwd.z);
+  compassDial.style.transform = 'rotate(' + (-heading) + 'rad)';
+}
+
+/* ============================================================
+   GÜNEŞ YOLU (görsel yay)
+   ============================================================ */
+function buildSunPath() {
+  const pts = [];
+  for (let m = 0; m <= 1440; m += 8) {
+    const s = sunPosition(m);
+    if (s.altDeg > -2) {
+      const d = 26;
+      const ca = Math.cos(s.alt);
+      pts.push(new THREE.Vector3(d * ca * Math.sin(s.az), d * Math.sin(s.alt), d * ca * Math.cos(s.az) + 2));
+    }
+  }
+  if (pts.length < 2) return;
+  const geom = new THREE.BufferGeometry().setFromPoints(pts);
+  const mat = new THREE.LineBasicMaterial({ color: 0xffcc66, transparent: true, opacity: 0.35, fog: false });
+  const line = new THREE.Line(geom, mat);
+  scene.add(line);
+}
+
+/* ============================================================
+   KONTROLLER
+   ============================================================ */
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.2, 2.0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.minDistance = 0.8;
+controls.maxDistance = 34;
+controls.update();
+
+/* ============================================================
+   BAŞLAT
+   ============================================================ */
+addGround();
+buildSunPath();
+buildSunTable();
+refreshTime();
+
+// başlangıç ipucu gizle
+setTimeout(() => { hint.style.opacity = '0'; }, 6000);
+
+/* ============================================================
+   DÖNGÜ
+   ============================================================ */
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.1);
+
+  if (playing) {
+    currentTime = (currentTime + dt * 10) % 1440;   // 1 sn = 10 dk
+    timeSlider.value = Math.floor(currentTime);
+    refreshTime();
+  }
+
+  if (walkMode && plc.isLocked) updateWalk(dt);
+  if (!plc.isLocked) controls.update();
+  updateCompass();
+
+  renderer.render(scene, camera);
+}
+animate();
+
+/* ============================================================
+   RESIZE
+   ============================================================ */
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
